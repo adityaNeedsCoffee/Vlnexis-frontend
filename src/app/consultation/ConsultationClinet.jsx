@@ -1,8 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import axios from "axios";
-// 1. react-day-picker (v9) + date-fns helpers
+import { useState, useEffect } from "react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
 import { format, parse, startOfDay } from "date-fns";
@@ -14,17 +12,20 @@ import {
   Loader2,
   CalendarCheck,
   CheckCircle2,
+  Clock,
 } from "lucide-react";
+import useUserConsultation, { getConsultationError } from "../api/hooks/consultation/useUserConsultation";
+// // apne folder ke hisaab se path set karo
+// import useUserConsultation, {
+//   getConsultationError,
+// } from "../../hooks/consultation/useUserConsultation";
 
-// 2. Change these to your real values
-const API_URL = "http://localhost:5000/api/consulting"; // TODO: your booking endpoint
 const CONTACT = {
   phone: "+91 00000 00000",
   email: "contact@yourdomain.com",
   address: "Your office address, City",
 };
 
-// 3. Dropdown options (edit freely)
 const SERVICES = [
   "Planning Your Entry into India",
   "Setting Up Your Business",
@@ -37,28 +38,34 @@ const SERVICES = [
   "Acquisitions and Restructuring",
   "Bringing Money Home and Exiting",
 ];
-const MODES = ["Video call", "Phone call", "In person"];
 
-// 4. Empty form (same field names the backend mailer expects)
+// value = backend wali value, label = user ko jo dikhana hai
+const MODES = [
+  { value: "video", label: "Video call" },
+  { value: "phone", label: "Phone call" },
+  { value: "in-person", label: "In person" },
+];
+
+const slugify = (s) =>
+  s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
 const EMPTY_FORM = {
   name: "",
   email: "",
   phone: "",
   company: "",
   service: "",
-  date: "", // stored as "yyyy-MM-dd"
-  time: "",
-  mode: "",
+  date: "", // "yyyy-MM-dd"
+  slot: "", // "HH:mm" (backend ke slot se aata hai, ab time input nahi)
+  mode: "video",
   message: "",
 };
 
 const wrap = "mx-auto max-w-screen-2xl px-5 xl:px-8 2xl:px-12";
 
-// Shared input style
 const inputClass =
   "w-full rounded-xl border border-transparent bg-grayy px-4 py-3 text-blackk placeholder:text-blackk/50 outline-none transition focus:border-bluee focus:bg-white";
 
-// Small label + input wrapper
 function Field({ label, required, children }) {
   return (
     <label className="block">
@@ -73,69 +80,84 @@ function Field({ label, required, children }) {
 
 const ConsultationClinet = () => {
   const [form, setForm] = useState(EMPTY_FORM);
-  const [isSending, setIsSending] = useState(false);
+  const [status, setStatus] = useState(null); // { type: "success" | "error", text }
 
-  // Inline message shown above the button: { type: "success" | "error", text }
-  const [status, setStatus] = useState(null);
+  // Hook: date dene se slots apne aap fetch hote hain
+  const {
+    slots,
+    loadingSlots,
+    slotsError,
+    book,
+    booking,
+    slotTaken,
+  } = useUserConsultation(form.date);
 
-  // 5. Calendar limits: no past dates, months/years dropdown up to 2 years ahead
   const today = startOfDay(new Date());
   const lastMonth = new Date(today.getFullYear() + 2, 11, 31);
 
-  // DayPicker wants a Date object, our form stores "yyyy-MM-dd"
   const selectedDate = form.date
     ? parse(form.date, "yyyy-MM-dd", new Date())
     : undefined;
 
-  // 6. One handler for every normal input (uses the input's name)
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-    if (status) setStatus(null); // clear the old message when user types again
-  };
-
-  // 7. Called when the user clicks a day on the calendar
-  const handleSelectDate = (day) => {
-    if (!day) return; // clicking the same day again would unselect it, ignore that
-    setForm((prev) => ({ ...prev, date: format(day, "yyyy-MM-dd") }));
-    if (status) setStatus(null);
-  };
-
-  // Readable text for the picked date, e.g. "Tuesday, 27 October 2026"
   const selectedLabel = selectedDate
     ? format(selectedDate, "EEEE, d MMMM yyyy")
     : "";
 
-  // 8. Submit: basic check, send to backend, show message, reset
+  // 409 aaya (slot kisi aur ne le liya) to selected slot hata do
+  useEffect(() => {
+    if (slotTaken) setForm((prev) => ({ ...prev, slot: "" }));
+  }, [slotTaken]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+    if (status) setStatus(null);
+  };
+
+  // Date badli to purana slot clear (naye date pe wo slot hota hi nahi)
+  const handleSelectDate = (day) => {
+    if (!day) return;
+    setForm((prev) => ({ ...prev, date: format(day, "yyyy-MM-dd"), slot: "" }));
+    if (status) setStatus(null);
+  };
+
+  const handleSelectSlot = (time) => {
+    setForm((prev) => ({ ...prev, slot: time }));
+    if (status) setStatus(null);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setStatus(null);
 
-    if (!form.name.trim() || !form.email.trim() || !form.date || !form.time) {
+    if (!form.name.trim() || !form.email.trim() || !form.date || !form.slot) {
       setStatus({
         type: "error",
-        text: "Please fill name, email, date and time.",
+        text: "Please fill name, email, date and time slot.",
       });
       return;
     }
 
     try {
-      setIsSending(true);
-      await axios.post(API_URL, form);
+      await book({
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        company: form.company,
+        message: form.message,
+        mode: form.mode,
+        date: form.date,
+        slot: form.slot,
+        serviceTitle: form.service || undefined,
+        serviceSlug: form.service ? slugify(form.service) : undefined,
+      });
       setStatus({
         type: "success",
         text: "Request sent! Please check your email for confirmation.",
       });
       setForm(EMPTY_FORM);
     } catch (err) {
-      setStatus({
-        type: "error",
-        text:
-          err?.response?.data?.message ||
-          "Could not send your request. Try again.",
-      });
-    } finally {
-      setIsSending(false);
+      setStatus({ type: "error", text: getConsultationError(err) });
     }
   };
 
@@ -153,8 +175,6 @@ const ConsultationClinet = () => {
           --rdp-day_button-border-radius: 9999px;
           width: 100%;
         }
-
-        /* full width month */
         .consult-dp .rdp-months,
         .consult-dp .rdp-month,
         .consult-dp .rdp-month_grid {
@@ -169,8 +189,6 @@ const ConsultationClinet = () => {
           text-align: center;
         }
         .consult-dp .rdp-day_button { margin: 0 auto; }
-
-        /* header: dropdowns + arrows */
         .consult-dp .rdp-month_caption { height: 44px; margin-bottom: 8px; }
         .consult-dp .rdp-dropdowns { gap: 8px; }
         .consult-dp .rdp-dropdown_root { border-radius: 9999px; }
@@ -203,8 +221,6 @@ const ConsultationClinet = () => {
         .consult-dp .rdp-chevron { fill: #171717; }
         .consult-dp .rdp-button_previous:disabled,
         .consult-dp .rdp-button_next:disabled { opacity: 0.3; cursor: not-allowed; }
-
-        /* weekday names */
         .consult-dp .rdp-weekday {
           font-size: 12px;
           font-weight: 600;
@@ -213,8 +229,6 @@ const ConsultationClinet = () => {
           color: rgba(23,23,23,0.5);
           padding: 8px 0 10px;
         }
-
-        /* day numbers */
         .consult-dp .rdp-day_button {
           font-size: 14px;
           font-weight: 500;
@@ -225,15 +239,11 @@ const ConsultationClinet = () => {
         .consult-dp .rdp-day:not(.rdp-disabled):not(.rdp-selected) .rdp-day_button:hover {
           background: rgba(54,112,255,0.10);
         }
-
-        /* today: yellow ring */
         .consult-dp .rdp-today:not(.rdp-selected) .rdp-day_button {
           border-color: #f9d601;
           font-weight: 700;
           color: #171717;
         }
-
-        /* selected: solid blue circle */
         .consult-dp .rdp-selected .rdp-day_button {
           background: #3670ff;
           border-color: #3670ff;
@@ -242,8 +252,6 @@ const ConsultationClinet = () => {
           box-shadow: 0 4px 12px rgba(54,112,255,0.35);
         }
         .consult-dp .rdp-selected { font-size: inherit; font-weight: inherit; }
-
-        /* past / blocked days */
         .consult-dp .rdp-disabled { opacity: 1; }
         .consult-dp .rdp-disabled .rdp-day_button {
           color: rgba(23,23,23,0.25);
@@ -269,7 +277,6 @@ const ConsultationClinet = () => {
       {/* Form + side card */}
       <section className={`${wrap} py-10 xl:py-16`}>
         <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-          {/* Left: form */}
           <form
             onSubmit={handleSubmit}
             noValidate
@@ -347,16 +354,15 @@ const ConsultationClinet = () => {
                   onChange={handleChange}
                   className={inputClass}
                 >
-                  <option value="">Select mode</option>
-                  {MODES.map((mode) => (
-                    <option key={mode} value={mode}>
-                      {mode}
+                  {MODES.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
                     </option>
                   ))}
                 </select>
               </Field>
 
-              {/* Calendar (full width). A div, not a label, so clicks don't act on the label */}
+              {/* Calendar */}
               <div className="sm:col-span-2">
                 <span className="mb-1.5 block text-sm font-medium text-blackk">
                   Preferred date <span className="text-bluee">*</span>
@@ -367,14 +373,13 @@ const ConsultationClinet = () => {
                     mode="single"
                     selected={selectedDate}
                     onSelect={handleSelectDate}
-                    disabled={{ before: today }} // past days blocked
-                    captionLayout="dropdown" // month + year dropdown
+                    disabled={{ before: today }}
+                    captionLayout="dropdown"
                     startMonth={today}
                     endMonth={lastMonth}
                     defaultMonth={selectedDate || today}
                   />
 
-                  {/* Legend */}
                   <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-xs text-blackk/60">
                     <span className="flex items-center gap-1.5">
                       <span className="h-3 w-3 rounded-full bg-bluee" />
@@ -391,7 +396,6 @@ const ConsultationClinet = () => {
                   </div>
                 </div>
 
-                {/* Selected date pill */}
                 <div className="mt-3">
                   {selectedLabel ? (
                     <span className="inline-flex items-center gap-2 rounded-full bg-bluee/10 px-4 py-2 text-sm font-semibold text-bluee">
@@ -406,15 +410,58 @@ const ConsultationClinet = () => {
                 </div>
               </div>
 
-              <Field label="Preferred time" required>
-                <input
-                  type="time"
-                  name="time"
-                  value={form.time}
-                  onChange={handleChange}
-                  className={inputClass}
-                />
-              </Field>
+              {/* Time slots (backend se aate hain) */}
+              <div className="sm:col-span-2">
+                <span className="mb-1.5 block text-sm font-medium text-blackk">
+                  Preferred time <span className="text-bluee">*</span>
+                  <span className="ml-2 text-xs font-normal text-blackk/50">
+                    (IST)
+                  </span>
+                </span>
+
+                {!form.date ? (
+                  <p className="rounded-xl bg-grayy px-4 py-3 text-sm text-blackk/70">
+                    Select a date first to see available time slots.
+                  </p>
+                ) : loadingSlots ? (
+                  <p className="flex items-center gap-2 rounded-xl bg-grayy px-4 py-3 text-sm text-blackk/70">
+                    <Loader2 size={16} className="animate-spin" />
+                    Loading slots...
+                  </p>
+                ) : slotsError ? (
+                  <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {slotsError}
+                  </p>
+                ) : slots.length === 0 ? (
+                  <p className="rounded-xl bg-grayy px-4 py-3 text-sm text-blackk/70">
+                    No slots available on this date. Please choose another day.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                    {slots.map((s) => {
+                      const active = form.slot === s.time;
+                      return (
+                        <button
+                          key={s.time}
+                          type="button"
+                          disabled={!s.available}
+                          onClick={() => handleSelectSlot(s.time)}
+                          className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
+                            active
+                              ? "border-bluee bg-bluee text-white"
+                              : s.available
+                              ? "border-transparent bg-grayy text-blackk hover:border-bluee"
+                              : "cursor-not-allowed border-transparent bg-grayy text-blackk/30 line-through"
+                          }`}
+                        >
+                          <Clock size={14} />
+                          {s.time}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="mt-5">
@@ -430,7 +477,6 @@ const ConsultationClinet = () => {
               </Field>
             </div>
 
-            {/* Inline success / error message */}
             {status && (
               <p
                 role={status.type === "error" ? "alert" : "status"}
@@ -446,15 +492,15 @@ const ConsultationClinet = () => {
 
             <button
               type="submit"
-              disabled={isSending}
+              disabled={booking}
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-bluee px-8 py-3 font-semibold text-white transition-colors hover:bg-blackk disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSending ? (
+              {booking ? (
                 <Loader2 size={18} className="animate-spin" />
               ) : (
                 <Send size={18} />
               )}
-              {isSending ? "Sending..." : "Book consultation"}
+              {booking ? "Sending..." : "Book consultation"}
             </button>
           </form>
 

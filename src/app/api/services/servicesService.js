@@ -14,6 +14,10 @@ const SERVICE_EDIT_FIELDS = [
 
 const ITEM_EDIT_FIELDS = ["title", "description", "contentHtml"];
 
+// NEW: fields allowed when creating a sub-service item.
+// "slug" is optional, include it only if your backend accepts a custom slug on create.
+const ITEM_CREATE_FIELDS = ["slug", "title", "description", "contentHtml"];
+
 const pickFields = (body = {}, allowed) =>
   allowed.reduce((acc, key) => {
     if (body[key] !== undefined) acc[key] = body[key];
@@ -26,7 +30,6 @@ export const serviceService = {
     return unwrap(data);
   },
 
-  /** Cards ke liye short list (number, slug, title, tagline, bannerImage, itemCount) */
   getSummaries: async () => {
     const { data } = await axiosInstance.get("/services", { params: { summary: true } });
     return unwrap(data);
@@ -64,6 +67,38 @@ export const serviceService = {
     const { data } = await axiosInstance.put(
       `/services/${encodeURIComponent(slug)}/items/${encodeURIComponent(itemSlug)}`,
       body
+    );
+    return unwrap(data);
+  },
+
+  /**
+   * NEW: Add a new sub-service item inside a category
+   * Step 1: keep only the allowed fields from the payload
+   * Step 2: POST them to /services/:slug/items
+   * Step 3: return the created item from the response
+   * @param {string} slug - the category slug the item will be added to
+   * @param {object} payload - { slug?, title, description, contentHtml }
+   */
+  createItem: async (slug, payload) => {
+    const body = pickFields(payload, ITEM_CREATE_FIELDS);
+    const { data } = await axiosInstance.post(
+      `/services/${encodeURIComponent(slug)}/items`,
+      body
+    );
+    return unwrap(data);
+  },
+
+  /**
+   * NEW: Delete a sub-service item from a category
+   * Step 1: build the URL from the category slug and the item slug
+   * Step 2: send a DELETE request
+   * Step 3: return whatever the backend responds with (usually a success message)
+   * @param {string} slug - the category slug
+   * @param {string} itemSlug - the slug of the item to delete
+   */
+  deleteItem: async (slug, itemSlug) => {
+    const { data } = await axiosInstance.delete(
+      `/services/${encodeURIComponent(slug)}/items/${encodeURIComponent(itemSlug)}`
     );
     return unwrap(data);
   },

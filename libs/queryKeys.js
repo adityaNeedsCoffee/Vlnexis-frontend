@@ -18,3 +18,13 @@ export const userKeys = {
   me: () => [...userKeys.all, "me"],
   list: () => [...userKeys.all, "list"],
 };
+
+
+export const consultationKeys = {
+  all: ["consultation"],
+  slots: () => [...consultationKeys.all, "slots"],
+  slotsByDate: (date) => [...consultationKeys.slots(), date],
+  admin: () => [...consultationKeys.all, "admin"],
+  adminList: (params) => [...consultationKeys.admin(), "list", params],
+  adminDetail: (id) => [...consultationKeys.admin(), "detail", id],
+};

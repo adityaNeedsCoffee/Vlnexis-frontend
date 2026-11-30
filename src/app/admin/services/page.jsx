@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import {
   getServiceError,
@@ -8,6 +8,8 @@ import {
   useServices,
   useUpdateService,
   useUpdateServiceItem,
+  useCreateServiceItem, // NEW
+  useDeleteServiceItem, // NEW
 } from "@/app/api/hooks/services/useService";
 
 const EMPTY_SERVICE_FORM = {
@@ -21,6 +23,14 @@ const EMPTY_SERVICE_FORM = {
 };
 
 const EMPTY_ITEM_FORM = {
+  title: "",
+  description: "",
+  contentHtml: "",
+};
+
+// NEW: empty form for creating a sub-service (slug is optional, auto-built from title)
+const EMPTY_NEW_ITEM_FORM = {
+  slug: "",
   title: "",
   description: "",
   contentHtml: "",
@@ -66,6 +76,13 @@ const AdminServicesPage = () => {
   const [itemForm, setItemForm] = useState(EMPTY_ITEM_FORM);
   const [statusBanner, setStatusBanner] = useState(null);
 
+  // NEW: state for the "Add Sub-Service" card
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newItemForm, setNewItemForm] = useState(EMPTY_NEW_ITEM_FORM);
+
+  // NEW: remembers which item to select once the refreshed list arrives after creating
+  const pendingItemSlugRef = useRef("");
+
   // Pehli category default select karein jab list load ho
   useEffect(() => {
     if (!selectedSlug && services.length > 0) {
@@ -98,8 +115,16 @@ const AdminServicesPage = () => {
     });
 
     const items = Array.isArray(currentService.items) ? currentService.items : [];
+
+    // NEW: if we just created an item and it is now in the list, select it.
+    // Otherwise keep the currently active item (same as before).
+    const pendingSlug = pendingItemSlugRef.current;
+    const pendingExists = pendingSlug && items.some((it) => it.slug === pendingSlug);
+    const wantedSlug = pendingExists ? pendingSlug : activeItemSlug;
+    if (pendingExists) pendingItemSlugRef.current = "";
+
     const matchingItem =
-      items.find((it) => it.slug === activeItemSlug) || items[0] || null;
+      items.find((it) => it.slug === wantedSlug) || items[0] || null;
 
     if (matchingItem) {
       setActiveItemSlug(matchingItem.slug);
@@ -128,13 +153,33 @@ const AdminServicesPage = () => {
     reset: resetItemMutation,
   } = useUpdateServiceItem();
 
+  // NEW: create mutation
+  const {
+    mutate: createServiceItem,
+    isPending: isCreatingItem,
+    error: createItemError,
+    reset: resetCreateMutation,
+  } = useCreateServiceItem();
+
+  // NEW: delete mutation
+  const {
+    mutate: deleteServiceItem,
+    isPending: isDeletingItem,
+    error: deleteItemError,
+    reset: resetDeleteMutation,
+  } = useDeleteServiceItem();
+
   const handleSelectCategory = (e) => {
     const nextSlug = e.target.value;
     setSelectedSlug(nextSlug);
     setActiveItemSlug("");
     setStatusBanner(null);
+    setShowAddForm(false); // NEW: close the add form when category changes
+    setNewItemForm(EMPTY_NEW_ITEM_FORM); // NEW
     resetServiceMutation();
     resetItemMutation();
+    resetCreateMutation(); // NEW
+    resetDeleteMutation(); // NEW
   };
 
   const handleSelectSubItem = (item) => {
@@ -146,6 +191,7 @@ const AdminServicesPage = () => {
     });
     setStatusBanner(null);
     resetItemMutation();
+    resetDeleteMutation(); // NEW
   };
 
   const handleServiceChange = (e) => {
@@ -163,6 +209,17 @@ const AdminServicesPage = () => {
     setItemForm((prev) => ({ ...prev, [name]: value }));
     if (statusBanner) setStatusBanner(null);
     if (updateItemError) resetItemMutation();
+  };
+
+  // NEW: typing in the "Add Sub-Service" form
+  const handleNewItemChange = (e) => {
+    const { name, value } = e.target;
+    setNewItemForm((prev) => ({
+      ...prev,
+      [name]: name === "slug" ? toSlug(value) : value,
+    }));
+    if (statusBanner) setStatusBanner(null);
+    if (createItemError) resetCreateMutation();
   };
 
   const handleServiceSubmit = (e) => {
@@ -215,8 +272,68 @@ const AdminServicesPage = () => {
     );
   };
 
+  // NEW: add a sub-service
+  // Step 1: make sure a title exists
+  // Step 2: build the slug (typed slug, or auto-built from the title)
+  // Step 3: send it, then reset the form and select the new item
+  const handleAddItemSubmit = (e) => {
+    e.preventDefault();
+    if (!selectedSlug) return;
+
+    const title = newItemForm.title.trim();
+    if (!title) return;
+
+    const newItemSlug = toSlug(newItemForm.slug) || toSlug(title);
+
+    createServiceItem(
+      {
+        slug: selectedSlug,
+        payload: { ...newItemForm, title, slug: newItemSlug },
+      },
+      {
+        onSuccess: (created) => {
+          // The effect above will select this item once the refreshed list arrives
+          pendingItemSlugRef.current = created?.slug || newItemSlug;
+          setNewItemForm(EMPTY_NEW_ITEM_FORM);
+          setShowAddForm(false);
+          setStatusBanner({
+            type: "success",
+            text: `Sub-service "${created?.title || title}" added successfully.`,
+          });
+        },
+      }
+    );
+  };
+
+  // NEW: delete the currently selected sub-service (asks for confirmation first)
+  const handleDeleteItem = () => {
+    if (!selectedSlug || !activeItemSlug) return;
+
+    const confirmed = window.confirm(
+      `Delete sub-service "${itemForm.title || activeItemSlug}"? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    deleteServiceItem(
+      { slug: selectedSlug, itemSlug: activeItemSlug },
+      {
+        onSuccess: () => {
+          setStatusBanner({
+            type: "success",
+            text: `Sub-service "${itemForm.title || activeItemSlug}" deleted.`,
+          });
+        },
+      }
+    );
+  };
+
   const combinedError =
-    listError || detailError || updateServiceError || updateItemError;
+    listError ||
+    detailError ||
+    updateServiceError ||
+    updateItemError ||
+    createItemError || // NEW
+    deleteItemError; // NEW
 
   return (
     <main className="min-h-screen bg-grayy px-5 py-10 font-sans text-blackk md:py-14 xl:px-8 2xl:px-12">
@@ -405,103 +522,194 @@ const AdminServicesPage = () => {
               </button>
             </form>
 
-            {/* Right: Sub-Service Item Edit Form */}
-            <form
-              onSubmit={handleItemSubmit}
-              noValidate
-              className="space-y-5 rounded-3xl bg-white p-6 sm:p-8 md:p-10"
-            >
-              <div className="border-b border-blackk/10 pb-5">
-                <h2 className="text-2xl font-medium tracking-tight">
-                  Sub-Services ({subItems.length})
-                </h2>
-                <p className="mt-1 text-xs text-blackk/55">
-                  {activeItemSlug ? (
-                    <>
-                      Locked item slug:{" "}
-                      <span className="font-mono text-bluee">{activeItemSlug}</span>
-                    </>
-                  ) : (
-                    "No sub-service selected"
-                  )}
-                </p>
-              </div>
-
-              {/* Sub-Service Pills */}
-              {subItems.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {subItems.map((item) => {
-                    const isSelected = item.slug === activeItemSlug;
-                    return (
-                      <button
-                        key={item.slug}
-                        type="button"
-                        onClick={() => handleSelectSubItem(item)}
-                        className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
-                          isSelected
-                            ? "bg-bluee text-white"
-                            : "bg-grayy text-blackk/75 hover:text-blackk"
-                        }`}
-                      >
-                        {item.title || item.slug}
-                      </button>
-                    );
-                  })}
+            {/* NEW: right column wrapper so the edit form and the add form can stack */}
+            <div className="space-y-8">
+              {/* Right: Sub-Service Item Edit Form */}
+              <form
+                onSubmit={handleItemSubmit}
+                noValidate
+                className="space-y-5 rounded-3xl bg-white p-6 sm:p-8 md:p-10"
+              >
+                <div className="border-b border-blackk/10 pb-5">
+                  <h2 className="text-2xl font-medium tracking-tight">
+                    Sub-Services ({subItems.length})
+                  </h2>
+                  <p className="mt-1 text-xs text-blackk/55">
+                    {activeItemSlug ? (
+                      <>
+                        Locked item slug:{" "}
+                        <span className="font-mono text-bluee">{activeItemSlug}</span>
+                      </>
+                    ) : (
+                      "No sub-service selected"
+                    )}
+                  </p>
                 </div>
-              )}
 
-              {activeItemSlug ? (
-                <>
-                  <Field id="item-title" label="Sub-Service Title">
-                    <input
-                      id="item-title"
-                      name="title"
-                      type="text"
-                      value={itemForm.title}
-                      onChange={handleItemChange}
-                      placeholder="GST Return Preparation and Filing"
-                      className={inputBase}
-                    />
-                  </Field>
+                {/* Sub-Service Pills */}
+                {subItems.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {subItems.map((item) => {
+                      const isSelected = item.slug === activeItemSlug;
+                      return (
+                        <button
+                          key={item.slug}
+                          type="button"
+                          onClick={() => handleSelectSubItem(item)}
+                          className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
+                            isSelected
+                              ? "bg-bluee text-white"
+                              : "bg-grayy text-blackk/75 hover:text-blackk"
+                          }`}
+                        >
+                          {item.title || item.slug}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
-                  <Field id="item-description" label="Description">
-                    <textarea
-                      id="item-description"
-                      name="description"
-                      rows={3}
-                      value={itemForm.description}
-                      onChange={handleItemChange}
-                      placeholder="Short description of this sub-service..."
-                      className={`${inputBase} resize-y`}
-                    />
-                  </Field>
+                {activeItemSlug ? (
+                  <>
+                    <Field id="item-title" label="Sub-Service Title">
+                      <input
+                        id="item-title"
+                        name="title"
+                        type="text"
+                        value={itemForm.title}
+                        onChange={handleItemChange}
+                        placeholder="GST Return Preparation and Filing"
+                        className={inputBase}
+                      />
+                    </Field>
 
-                  <Field id="item-content-html" label="Content HTML">
-                    <textarea
-                      id="item-content-html"
-                      name="contentHtml"
-                      rows={7}
-                      value={itemForm.contentHtml}
-                      onChange={handleItemChange}
-                      placeholder="<p>Detailed sub-service HTML content...</p>"
-                      className={`${inputBase} font-mono text-sm resize-y`}
-                    />
-                  </Field>
+                    <Field id="item-description" label="Description">
+                      <textarea
+                        id="item-description"
+                        name="description"
+                        rows={3}
+                        value={itemForm.description}
+                        onChange={handleItemChange}
+                        placeholder="Short description of this sub-service..."
+                        className={`${inputBase} resize-y`}
+                      />
+                    </Field>
 
+                    <Field id="item-content-html" label="Content HTML">
+                      <textarea
+                        id="item-content-html"
+                        name="contentHtml"
+                        rows={7}
+                        value={itemForm.contentHtml}
+                        onChange={handleItemChange}
+                        placeholder="<p>Detailed sub-service HTML content...</p>"
+                        className={`${inputBase} font-mono text-sm resize-y`}
+                      />
+                    </Field>
+
+                    <button
+                      type="submit"
+                      disabled={isSavingItem}
+                      className="w-full rounded-lg bg-bluee px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-blackk focus:outline-none focus-visible:ring-2 focus-visible:ring-yelloww focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isSavingItem ? "Saving Sub-Service..." : "Save Sub-Service"}
+                    </button>
+
+                    {/* NEW: Delete button (type="button" so it does not submit the form) */}
+                    <button
+                      type="button"
+                      onClick={handleDeleteItem}
+                      disabled={isDeletingItem}
+                      className="w-full rounded-lg border border-red-200 bg-white px-8 py-3.5 text-base font-semibold text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isDeletingItem ? "Deleting Sub-Service..." : "Delete Sub-Service"}
+                    </button>
+                  </>
+                ) : (
+                  <div className="rounded-2xl bg-grayy p-6 text-sm text-blackk/60">
+                    Is category ke andar koi sub-service item nahi mila.
+                  </div>
+                )}
+              </form>
+
+              {/* NEW: Add Sub-Service card (separate form, so forms are not nested) */}
+              <div className="rounded-3xl bg-white p-6 sm:p-8 md:p-10">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-2xl font-medium tracking-tight">Add Sub-Service</h2>
                   <button
-                    type="submit"
-                    disabled={isSavingItem}
-                    className="w-full rounded-lg bg-bluee px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-blackk focus:outline-none focus-visible:ring-2 focus-visible:ring-yelloww focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                    type="button"
+                    onClick={() => setShowAddForm((prev) => !prev)}
+                    className="rounded-lg bg-grayy px-4 py-2 text-sm font-medium text-blackk/75 transition-colors hover:text-blackk"
                   >
-                    {isSavingItem ? "Saving Sub-Service..." : "Save Sub-Service"}
+                    {showAddForm ? "Cancel" : "+ New"}
                   </button>
-                </>
-              ) : (
-                <div className="rounded-2xl bg-grayy p-6 text-sm text-blackk/60">
-                  Is category ke andar koi sub-service item nahi mila.
                 </div>
-              )}
-            </form>
+
+                {showAddForm && (
+                  <form onSubmit={handleAddItemSubmit} noValidate className="mt-5 space-y-5">
+                    <Field id="new-item-title" label="Sub-Service Title">
+                      <input
+                        id="new-item-title"
+                        name="title"
+                        type="text"
+                        value={newItemForm.title}
+                        onChange={handleNewItemChange}
+                        placeholder="E-commerce Development"
+                        className={inputBase}
+                      />
+                    </Field>
+
+                    <Field
+                      id="new-item-slug"
+                      label="URL Slug"
+                      hint="Optional, auto-built from title"
+                    >
+                      <input
+                        id="new-item-slug"
+                        name="slug"
+                        type="text"
+                        value={newItemForm.slug}
+                        onChange={handleNewItemChange}
+                        placeholder={toSlug(newItemForm.title) || "e-commerce-development"}
+                        className={`${inputBase} font-mono text-sm`}
+                      />
+                    </Field>
+
+                    <Field id="new-item-description" label="Description">
+                      <textarea
+                        id="new-item-description"
+                        name="description"
+                        rows={3}
+                        value={newItemForm.description}
+                        onChange={handleNewItemChange}
+                        placeholder="Short description of this sub-service..."
+                        className={`${inputBase} resize-y`}
+                      />
+                    </Field>
+
+                    <Field id="new-item-content-html" label="Content HTML">
+                      <textarea
+                        id="new-item-content-html"
+                        name="contentHtml"
+                        rows={5}
+                        value={newItemForm.contentHtml}
+                        onChange={handleNewItemChange}
+                        placeholder="<p>Detailed sub-service HTML content...</p>"
+                        className={`${inputBase} font-mono text-sm resize-y`}
+                      />
+                    </Field>
+
+                    <button
+                      type="submit"
+                      disabled={isCreatingItem || !newItemForm.title.trim()}
+                      className="w-full rounded-lg bg-bluee px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-blackk focus:outline-none focus-visible:ring-2 focus-visible:ring-yelloww focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isCreatingItem ? "Adding Sub-Service..." : "Add Sub-Service"}
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </div>

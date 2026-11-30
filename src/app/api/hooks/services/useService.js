@@ -67,6 +67,42 @@ export function useUpdateServiceItem() {
   });
 }
 
+/**
+ * NEW: Sub-service item add karne ke liye mutation
+ * Step 1: call serviceService.createItem(slug, payload)
+ * Step 2: on success, refresh the category detail, the full list and the card summaries
+ */
+export function useCreateServiceItem() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ slug, payload }) => serviceService.createItem(slug, payload),
+    onSuccess: (_, { slug }) => {
+      queryClient.invalidateQueries({ queryKey: serviceKeys.detail(slug) });
+      queryClient.invalidateQueries({ queryKey: serviceKeys.list() });
+      queryClient.invalidateQueries({ queryKey: serviceKeys.summaries() }); // itemCount changes
+    },
+  });
+}
+
+/**
+ * NEW: Sub-service item delete karne ke liye mutation
+ * Step 1: call serviceService.deleteItem(slug, itemSlug)
+ * Step 2: on success, refresh the category detail, the full list and the card summaries
+ */
+export function useDeleteServiceItem() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ slug, itemSlug }) => serviceService.deleteItem(slug, itemSlug),
+    onSuccess: (_, { slug }) => {
+      queryClient.invalidateQueries({ queryKey: serviceKeys.detail(slug) });
+      queryClient.invalidateQueries({ queryKey: serviceKeys.list() });
+      queryClient.invalidateQueries({ queryKey: serviceKeys.summaries() }); // itemCount changes
+    },
+  });
+}
+
 // True agar slug backend mein exist hi nahi karta (404)
 export function isServiceNotFound(error) {
   return axios.isAxiosError(error) && error.response?.status === 404;
