@@ -1,9 +1,8 @@
-"use client";
-
+// NOTE: "use client" is removed on purpose, so this renders on the server
+// and all the HTML appears in View Source.
 
 import Link from "next/link";
 
-import { getServiceError, useService } from "@/app/api/hooks/services/useService";
 import Reveal from "@/app/Components/Reusable/Reveal";
 import { assetPath } from "../../../../libs/assetPath";
 // apna sahi path
@@ -41,78 +40,12 @@ function normalizeItem(item) {
   };
 }
 
-function LoadingState() {
-  return (
-    <main className="bg-grayy" aria-busy="true" aria-label="Loading service">
-      <div className="animate-pulse bg-bluee">
-        <div className={`${wrap} py-14 xl:py-20`}>
-          <div className="h-4 w-32 rounded bg-white/20" />
-          <div className="mt-5 h-10 w-2/3 rounded bg-white/20" />
-          <div className="mt-4 h-5 w-1/2 rounded bg-white/20" />
-          <p>Loading State</p>
-        </div>
-      </div>
-      <div className={`${wrap} grid gap-5 py-10 sm:grid-cols-2 xl:py-16`}>
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-40 animate-pulse rounded-2xl bg-white" />
-        ))}
-      </div>
-    </main>
-  );
-}
-
-function MessageState({ title, text, children }) {
-  return (
-    <main className="bg-grayy">
-      <div className={`${wrap} py-20 xl:py-28`}>
-        <div role="alert" className="mx-auto max-w-xl rounded-2xl bg-white p-8 text-center">
-          <h1 className="text-2xl font-semibold text-blackk">{title}</h1>
-          <p className="mt-3 text-blackk/80">{text}</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">{children}</div>
-        </div>
-      </div>
-    </main>
-  );
-}
-
-// Light (white) background pe: bluee button
-const primaryBtn =
-  "inline-block rounded-full bg-bluee px-8 py-3 font-semibold text-white transition-colors hover:bg-blackk disabled:opacity-60";
-
 // Dark (blackk) background pe: yelloww button
 const darkBtn =
   "inline-block rounded-full bg-yelloww px-8 py-3 font-semibold text-blackk transition-colors hover:bg-grayy disabled:opacity-60";
 
-export default function ServiceDetail({ slug }) {
-  const { data, isLoading, isError, error, refetch, isFetching } = useService(slug);
-  console.log("ServiceDetail render →", { slug, isLoading, hasData: !!data });
-  console.log("ServiceDetail render → data", data);
-
-  if (isLoading) return <LoadingState />;
-
-  if (isError) {
-    if (isServiceNotFound(error)) {
-      return (
-        <MessageState title="Service not found" text="This service does not exist or may have been moved.">
-          <Link href="/services" className={primaryBtn}>
-            View all services
-          </Link>
-        </MessageState>
-      );
-    }
-    return (
-      <MessageState title="We could not load this service." text={getServiceError(error)}>
-        <button type="button" onClick={() => refetch()} disabled={isFetching} className={primaryBtn}>
-          {isFetching ? "Retrying..." : "Try again"}
-        </button>
-        <Link href="/services" className="inline-block rounded-full border border-bluee px-8 py-3 font-semibold text-bluee transition-colors hover:bg-bluee hover:text-white">
-          All services
-        </Link>
-      </MessageState>
-    );
-  }
-
-  const { service, previous, next } = data ?? {};
+// Data now comes in as props from page.js (no useService, no loading/error states here)
+export default function ServiceDetail({ service, previous, next }) {
   if (!service) return null;
 
   const items = (service.items ?? []).map(normalizeItem);

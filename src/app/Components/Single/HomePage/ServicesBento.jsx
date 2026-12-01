@@ -1,9 +1,8 @@
-"use client";
+// "use client" is removed on purpose, so this component renders on the server
+// and the service cards are present in View Source.
 
 import Link from "next/link";
 import Reveal from "../../Reusable/Reveal";
-import { getServiceError, useServiceSummaries } from "@/app/api/hooks/services/useService";
-
 
 const themes = {
   // Blue card
@@ -72,9 +71,29 @@ function getLayout(index) {
 const gridClass =
   "mt-12 grid auto-rows-[minmax(210px,auto)] grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-12 md:gap-5";
 
-export default function ServicesBento() {
-  const { data, isLoading, isError, error, refetch, isFetching } = useServiceSummaries();
-  const services = Array.isArray(data) ? data : [];
+// Step 1: Fetch the services list on the server.
+// CHECK THIS URL: it must be the same endpoint that useServiceSummaries calls.
+// It is the same one your generateStaticParams uses for the list.
+async function getServiceSummaries() {
+  try {
+    const res = await fetch(`${process.env.BACKEND_URL}/services`, {
+      next: { revalidate: 3600 }, // re-fetch at most once per hour
+    });
+
+    if (!res.ok) return [];
+
+    const json = await res.json();
+    // Same unwrapping as your generateStaticParams, so both handle the same response shape
+    return Array.isArray(json) ? json : (json.data ?? json.services ?? []);
+  } catch {
+    // If the backend is down, show the "listed shortly" message instead of crashing the home page
+    return [];
+  }
+}
+
+// Step 2: The component is now async, so it can await the fetch directly.
+export default async function ServicesBento() {
+  const services = await getServiceSummaries();
 
   return (
     <section className="bg-white py-16 md:py-24">
@@ -98,37 +117,8 @@ export default function ServicesBento() {
           </Reveal>
         </div>
 
-        {/* Loading */}
-        {isLoading && (
-          <div className={gridClass} aria-busy="true" aria-label="Loading services">
-            {LAYOUT.slice(0, 6).map((l, i) => (
-              <div
-                key={i}
-                aria-hidden="true"
-                className={`h-full min-h-[210px] animate-pulse rounded-2xl bg-grayy ${l.span}`}
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Error */}
-        {isError && (
-          <div role="alert" className="mt-12 rounded-2xl bg-grayy p-8 text-center">
-            <p className="text-lg font-semibold text-blackk">We could not load our services.</p>
-            <p className="mt-2 text-blackk/80">{getServiceError(error)}</p>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              disabled={isFetching}
-              className="mt-6 rounded-full bg-bluee px-8 py-3 font-semibold text-white transition-colors hover:bg-blackk disabled:opacity-60"
-            >
-              {isFetching ? "Retrying..." : "Try again"}
-            </button>
-          </div>
-        )}
-
-        {/* Empty */}
-        {!isLoading && !isError && services.length === 0 && (
+        {/* Empty (also shown if the fetch failed) */}
+        {services.length === 0 && (
           <p className="mt-12 rounded-2xl bg-grayy p-8 text-center text-blackk">
             Our services will be listed here shortly.
           </p>

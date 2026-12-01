@@ -27,4 +27,8 @@ export const consultationKeys = {
   admin: () => [...consultationKeys.all, "admin"],
   adminList: (params) => [...consultationKeys.admin(), "list", params],
   adminDetail: (id) => [...consultationKeys.admin(), "detail", id],
+
+  // NEW: availability
+  availability: () => [...consultationKeys.admin(), "availability"],
+  calendar: (month) => [...consultationKeys.availability(), "calendar", month],
 };
