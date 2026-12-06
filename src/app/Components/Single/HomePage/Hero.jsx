@@ -42,6 +42,7 @@ const Hero = () => {
           alt="Business handshake"
           fill
           priority
+          quality={75}
           sizes="100vw"
           className="hero-zoom z-0 object-cover object-right"
         />

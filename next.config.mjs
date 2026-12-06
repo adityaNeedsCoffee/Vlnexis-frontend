@@ -7,6 +7,9 @@ const nextConfig = {
   trailingSlash: true,
   images: { unoptimized: true },
   reactCompiler: true,
+  experimental: {
+    agentUpgrade: "security",
+  },
   env: {
     BACKEND_URL: process.env.BACKEND_URL,
   },

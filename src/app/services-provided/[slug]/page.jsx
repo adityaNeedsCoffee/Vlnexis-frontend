@@ -33,12 +33,13 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const data = await getServiceData(slug);
+  console.log("generateMetadata data:", data);
 
   if (!data?.service) return { title: "Service not found" };
 
   return {
-    title: data.service.title,
-    description: data.service.tagline || undefined,
+    title: data.service.metaTitle,
+    description: data.service.metaDecsription || undefined,
   };
 }
 

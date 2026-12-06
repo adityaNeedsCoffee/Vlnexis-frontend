@@ -75,18 +75,32 @@ const gridClass =
 // CHECK THIS URL: it must be the same endpoint that useServiceSummaries calls.
 // It is the same one your generateStaticParams uses for the list.
 async function getServiceSummaries() {
+  // Step 1a: Build the URL and log it, so you can see if BACKEND_URL is undefined
+  const url = `${process.env.BACKEND_URL}/services`;
+  console.log("[ServicesBento] Fetching:", url);
+
   try {
-    const res = await fetch(`${process.env.BACKEND_URL}/services`, {
+    const res = await fetch(url, {
       next: { revalidate: 3600 }, // re-fetch at most once per hour
     });
 
-    if (!res.ok) return [];
+    // Step 1b: Log the status instead of failing silently
+    if (!res.ok) {
+      console.error("[ServicesBento] Bad status:", res.status, res.statusText);
+      return [];
+    }
 
     const json = await res.json();
     // Same unwrapping as your generateStaticParams, so both handle the same response shape
-    return Array.isArray(json) ? json : (json.data ?? json.services ?? []);
-  } catch {
-    // If the backend is down, show the "listed shortly" message instead of crashing the home page
+    const list = Array.isArray(json) ? json : (json.data ?? json.services ?? []);
+
+    // Step 1c: Log how many services were found
+    console.log("[ServicesBento] Services found:", list.length);
+    return list;
+  } catch (error) {
+    // Step 1d: Log the real error instead of hiding it.
+    // If the backend is down, we still show the "listed shortly" message instead of crashing the home page
+    console.error("[ServicesBento] Fetch failed:", error);
     return [];
   }
 }
@@ -123,6 +137,9 @@ export default async function ServicesBento() {
             Our services will be listed here shortly.
           </p>
         )}
+
+
+        
 
         {/* Bento grid */}
         {services.length > 0 && (

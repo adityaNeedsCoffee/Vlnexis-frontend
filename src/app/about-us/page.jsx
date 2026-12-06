@@ -54,7 +54,7 @@ export default function AboutPage() {
           {/* Banner image */}
           <div className="relative mt-2 aspect-[16/9] overflow-hidden rounded-3xl bg-blackk">
             <Image
-              src={assetPath("/images/about/about-banner.jpg")}
+              src={"/images/about-us-vl-nexis.png"}
               alt="The Nexis team at work"
               fill
               priority

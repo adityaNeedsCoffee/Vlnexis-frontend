@@ -35,13 +35,13 @@ export default function RootLayout({ children }) {
       className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} h-full antialiased`}
     >
       <body className={`${outfit.className} min-h-full flex flex-col`}>
-         <Provider>
+        <Provider>
         <Navbar/>
         <Breadcrumb/>
-         {children}
-         <PhoneBottomNavbar/>
-         <Footer/>
-         </Provider>
+        {children}
+        <PhoneBottomNavbar/>
+        <Footer/>
+        </Provider>
 
       </body>
     </html>
