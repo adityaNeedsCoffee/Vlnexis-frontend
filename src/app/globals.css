@@ -81,3 +81,19 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans), sans-serif;
 }
+
+
+/* Drawer width: 420px, or the full screen width on small phones */
+:root {
+  --search-drawer-w: min(420px, 100vw);
+}
+
+/* The page content animates smoothly when it moves */
+#page-content {
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* When the drawer is open, push the whole page to the left */
+html[data-search-open="true"] #page-content {
+  transform: translateX(calc(var(--search-drawer-w) * -1));
+}

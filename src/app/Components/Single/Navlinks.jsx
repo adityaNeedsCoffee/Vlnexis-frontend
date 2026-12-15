@@ -9,10 +9,10 @@ import ServicesDropdown from "./SevicesDropdown";
 export const NAV_LINKS = [
   { label: "About Us", href: "/about-us" },
   { label: "Our Services", href: "/services-provided", mega: "services" },
+  { label: "Blogs", href: "/blogs", },
 ];
 
 const Navlinks = () => {
-  // Panel ke andar link click hone par panel band rakho, jab tak mouse bahar na jaaye
   const [suppressed, setSuppressed] = useState(null);
 
   return (

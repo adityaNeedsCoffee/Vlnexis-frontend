@@ -42,8 +42,7 @@ const themes = {
   },
 };
 
-// Bento layout ab data se nahi, position (index) se decide hota hai.
-// API se jitne bhi services aayein, ye pattern unpar lagta hai.
+
 const LAYOUT = [
   { theme: "dark", span: "md:col-span-6 md:row-span-2", big: true },
   { theme: "mint", span: "md:col-span-3" },
@@ -57,7 +56,6 @@ const LAYOUT = [
   { theme: "saffron", span: "md:col-span-6" },
 ];
 
-// 10 se zyada services hon to extra cards in themes mein ghoomte rahenge
 const EXTRA_THEMES = ["mint", "yellow", "light", "saffron", "dark"];
 
 function getLayout(index) {
@@ -73,7 +71,6 @@ const gridClass =
 
 // Step 1: Fetch the services list on the server.
 // CHECK THIS URL: it must be the same endpoint that useServiceSummaries calls.
-// It is the same one your generateStaticParams uses for the list.
 async function getServiceSummaries() {
   // Step 1a: Build the URL and log it, so you can see if BACKEND_URL is undefined
   const url = `${process.env.BACKEND_URL}/services`;
@@ -91,15 +88,12 @@ async function getServiceSummaries() {
     }
 
     const json = await res.json();
-    // Same unwrapping as your generateStaticParams, so both handle the same response shape
     const list = Array.isArray(json) ? json : (json.data ?? json.services ?? []);
 
     // Step 1c: Log how many services were found
     console.log("[ServicesBento] Services found:", list.length);
     return list;
   } catch (error) {
-    // Step 1d: Log the real error instead of hiding it.
-    // If the backend is down, we still show the "listed shortly" message instead of crashing the home page
     console.error("[ServicesBento] Fetch failed:", error);
     return [];
   }
@@ -149,6 +143,12 @@ export default async function ServicesBento() {
               const t = themes[theme];
               const no = String(s.number).padStart(2, "0");
 
+              // CHANGE (design): count of sub-services, shown as "6 services inside".
+              // NOTE: "subServices" is my guess for the field name. If your API uses
+              // a different name (e.g. s.subservices or s.items), change it here.
+              // If the list API doesn't send it at all, nothing is shown.
+              const subCount = Array.isArray(s.subServices) ? s.subServices.length : 0;
+
               return (
                 <Reveal
                   key={s.slug}
@@ -156,15 +156,17 @@ export default async function ServicesBento() {
                   delay={(i % 4) * 100}
                   className={`h-full ${span}`}
                 >
+                  {/* CHANGE (accessibility): added focus-visible ring + motion-reduce classes */}
                   <Link
-                    href={`/services-provided/${s.slug}`}
-                    className={`group relative flex h-full flex-col overflow-hidden rounded-2xl p-6 transition-transform duration-300 hover:-translate-y-1 hover:shadow-xl md:p-7 ${t.card}`}
+                    href={`/${s.slug}`}
+                    className={`group relative flex h-full flex-col overflow-hidden rounded-2xl p-6 transition-transform duration-300 hover:-translate-y-1 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-bluee focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:p-7 ${t.card}`}
                   >
                     {/* Big ghost number (sirf bade card par) */}
+                    {/* CHANGE (design): smaller ghost number on mobile (9rem), same size from md up */}
                     {big && (
                       <span
                         aria-hidden
-                        className="pointer-events-none absolute -bottom-10 -left-2 select-none text-[12rem] font-extrabold leading-none text-white/5 md:text-[16rem]"
+                        className="pointer-events-none absolute -bottom-10 -left-2 select-none text-[9rem] font-extrabold leading-none text-white/5 md:text-[16rem]"
                       >
                         {no}
                       </span>
@@ -176,25 +178,35 @@ export default async function ServicesBento() {
                       {no}
                     </span>
 
+                    {/* CHANGE (design): big card heading is text-2xl on mobile, text-4xl from md up */}
                     <h3
                       className={`relative mt-5 font-semibold leading-snug ${
-                        big ? "text-3xl md:text-4xl" : "text-xl md:text-2xl"
+                        big ? "text-2xl md:text-4xl" : "text-xl md:text-2xl"
                       }`}
                     >
                       {s.title}
                     </h3>
 
+                    {/* CHANGE (design): line-clamp-3 stops a long tagline from stretching one card */}
                     <p
-                      className={`relative mt-3 text-sm leading-relaxed md:text-base ${t.desc} ${
+                      className={`relative mt-3 line-clamp-3 text-sm leading-relaxed md:text-base ${t.desc} ${
                         big ? "max-w-md md:text-lg" : ""
                       }`}
                     >
                       {s.tagline}
                     </p>
 
+                    {/* CHANGE (design): "6 services inside" line, only shown when the data exists */}
+                    {subCount > 0 && (
+                      <p className="relative mt-3 text-sm font-medium opacity-80">
+                        {subCount} {subCount === 1 ? "service" : "services"} inside
+                      </p>
+                    )}
+
                     {/* Arrow */}
+                    {/* CHANGE (accessibility): motion-reduce stops the arrow from sliding */}
                     <span
-                      className={`relative mt-auto flex h-12 w-12 items-center justify-center self-end rounded-full shadow-md transition-transform duration-300 group-hover:translate-x-1 ${t.btn}`}
+                      className={`relative mt-auto flex h-12 w-12 items-center justify-center self-end rounded-full shadow-md transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 ${t.btn}`}
                     >
                       <svg
                         viewBox="0 0 24 24"

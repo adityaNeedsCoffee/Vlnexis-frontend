@@ -1,21 +1,12 @@
-// NOTE: "use client" is removed on purpose, so this renders on the server
-// and all the HTML appears in View Source.
-
 import Link from "next/link";
 
 import Reveal from "@/app/Components/Reusable/Reveal";
-import { assetPath } from "../../../../libs/assetPath";
-// apna sahi path
-
+import { assetPath } from "../../../libs/assetPath";
 const wrap = "mx-auto max-w-screen-2xl px-5 xl:px-8 2xl:px-12";
-
-// Title ke piche halka shadow, taaki image ke upar bhi sharp dikhe
 const titleShadow = {
   textShadow: "0 2px 4px rgba(0,0,0,0.45), 0 4px 18px rgba(0,0,0,0.35)",
 };
 
-// DB ka HTML (<p>, <ul>, <li>, <strong>, <h3>) style karne ke liye.
-// Tailwind me typography plugin nahi hai, isliye child tags ko yahin style kiya hai.
 const htmlClass =
   "leading-relaxed text-blackk/80 " +
   "[&_p]:mt-3 [&_p:first-child]:mt-0 " +
@@ -26,8 +17,6 @@ const htmlClass =
   "[&_strong]:font-semibold [&_strong]:text-blackk " +
   "[&_a]:text-bluee [&_a]:underline";
 
-// Sub-service string ho ya object, dono chalega (model ke field names ke hisaab se adjust karein)
-// Ab slug aur contentHtml bhi pass hote hain
 function normalizeItem(item) {
   if (typeof item === "string") {
     return { slug: "", title: item, description: "", contentHtml: "" };
@@ -40,11 +29,9 @@ function normalizeItem(item) {
   };
 }
 
-// Dark (blackk) background pe: yelloww button
 const darkBtn =
   "inline-block rounded-full bg-yelloww px-8 py-3 font-semibold text-blackk transition-colors hover:bg-grayy disabled:opacity-60";
 
-// Data now comes in as props from page.js (no useService, no loading/error states here)
 export default function ServiceDetail({ service, previous, next }) {
   if (!service) return null;
 
@@ -52,15 +39,12 @@ export default function ServiceDetail({ service, previous, next }) {
 
   return (
     <main className="bg-grayy">
-      {/* Hero: banner image ke upar sirf title + tagline */}
       <section
         className={`relative isolate overflow-hidden text-white ${
           service.bannerImage ? "bg-blackk" : "bg-bluee"
         }`}
       >
-        {/* Layer 1: banner image (z-0) */}
         {service.bannerImage && (
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={assetPath(service.bannerImage)}
             alt=""
@@ -68,7 +52,6 @@ export default function ServiceDetail({ service, previous, next }) {
           />
         )}
 
-        {/* Layer 2: overlay (z-10) */}
         {service.bannerImage && (
           <div
             aria-hidden
@@ -80,7 +63,6 @@ export default function ServiceDetail({ service, previous, next }) {
           />
         )}
 
-        {/* Layer 3: text (z-20) */}
         <div className="relative z-20 flex min-h-[300px] items-center md:min-h-[400px] xl:min-h-[440px]">
           <div className={`${wrap} w-full py-14`}>
             <Reveal>
@@ -110,12 +92,10 @@ export default function ServiceDetail({ service, previous, next }) {
         </div>
       </section>
 
-      {/* NEW: Intro (introHtml). Sirf tab dikhega jab DB me introHtml ho */}
       {service.introHtml && (
         <section className={`${wrap} pt-10 xl:pt-16`}>
           <Reveal>
             <div className="max-w-4xl rounded-2xl bg-white p-6 shadow-sm xl:p-8">
-              {/* introHtml tumhare apne DB/seed ka HTML hai, isliye dangerouslySetInnerHTML safe hai */}
               <div
                 className={`text-base md:text-lg ${htmlClass}`}
                 dangerouslySetInnerHTML={{ __html: service.introHtml }}
@@ -124,8 +104,6 @@ export default function ServiceDetail({ service, previous, next }) {
           </Reveal>
         </section>
       )}
-
-      {/* Sub-services */}
       <section className={`${wrap} py-10 xl:py-16`}>
         <Reveal>
           <h2 className="text-2xl font-semibold text-blackk md:text-3xl">
@@ -134,24 +112,24 @@ export default function ServiceDetail({ service, previous, next }) {
         </Reveal>
 
         {items.length ? (
-          // Pehle 3 columns ka grid tha. contentHtml lamba hota hai, isliye ab ek column me full-width cards
           <ul className="mt-8 space-y-5 xl:space-y-6">
             {items.map((item, index) => (
-              // id = item.slug, taaki #slug se seedha is card pe aa sako
-              <li key={`${item.slug || item.title}-${index}`} id={item.slug || undefined} className="scroll-mt-28">
+              <li
+                key={`${item.slug || item.title}-${index}`}
+                id={item.slug || undefined}
+                className="scroll-mt-28"
+              >
                 <Reveal>
                   <div className="rounded-2xl bg-white p-6 xl:p-8">
-                    {/* Left me yelloww bar + title */}
                     <h3 className="border-l-4 border-yelloww pl-4 text-lg font-semibold text-blackk md:text-xl">
                       {item.title}
                     </h3>
 
-                    {/* Short description */}
                     {item.description && (
-                      <p className="mt-4 leading-relaxed text-blackk/80">{item.description}</p>
+                      <p className="mt-4 leading-relaxed text-blackk/80">
+                        {item.description}
+                      </p>
                     )}
-
-                    {/* NEW: contentHtml (detail content) */}
                     {item.contentHtml && (
                       <div
                         className={`mt-4 border-t border-blackk/10 pt-4 ${htmlClass}`}
@@ -164,7 +142,9 @@ export default function ServiceDetail({ service, previous, next }) {
             ))}
           </ul>
         ) : (
-          <p className="mt-6 text-blackk">Details for this service will be added shortly.</p>
+          <p className="mt-6 text-blackk">
+            Details for this service will be added shortly.
+          </p>
         )}
       </section>
 
@@ -174,7 +154,7 @@ export default function ServiceDetail({ service, previous, next }) {
           <div className="grid gap-5 sm:grid-cols-2">
             {previous && (
               <Link
-                href={`/services-provided/${previous.slug}`}
+                href={`/${previous.slug}`}
                 className="group rounded-2xl border border-bluee/20 p-6 transition-colors hover:bg-bluee"
               >
                 <span className="text-sm text-blackk/70 transition-colors group-hover:text-grayy">
@@ -187,7 +167,7 @@ export default function ServiceDetail({ service, previous, next }) {
             )}
             {next && (
               <Link
-                href={`/services-provided/${next.slug}`}
+                href={`/${next.slug}`}
                 className="group rounded-2xl border border-bluee/20 p-6 text-left transition-colors hover:bg-bluee sm:text-right"
               >
                 <span className="text-sm text-blackk/70 transition-colors group-hover:text-grayy">
@@ -204,9 +184,13 @@ export default function ServiceDetail({ service, previous, next }) {
 
       {/* CTA */}
       <section className="bg-blackk text-grayy">
-        <div className={`${wrap} flex flex-col items-start gap-6 py-12 xl:flex-row xl:items-center xl:justify-between xl:py-16`}>
+        <div
+          className={`${wrap} flex flex-col items-start gap-6 py-12 xl:flex-row xl:items-center xl:justify-between xl:py-16`}
+        >
           <Reveal direction="left">
-            <h2 className="text-2xl font-semibold md:text-3xl">Need help with {service.title}?</h2>
+            <h2 className="text-2xl font-semibold md:text-3xl">
+              Need help with {service.title}?
+            </h2>
             <p className="mt-2 text-grayy">
               Tell us about your plans and our team will get back to you.
             </p>

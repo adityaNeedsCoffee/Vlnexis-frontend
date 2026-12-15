@@ -1,16 +1,12 @@
-// app/services/page.jsx  (server component, isliye metadata yahan rakh sakte hain)
 import Link from "next/link";
-
 import ServicesGrid from "./ServicesGrid";
 import Reveal from "../Components/Reusable/Reveal";
 
-
 export const metadata = {
-  title: "Our Services | ASC Group",
+  title: "Our Services",
   description:
     "One partner for your entire Indian journey. Entry planning, company set-up, licences, tax, GST, accounting, compliance, acquisitions and exit support.",
 };
-
 export default function ServicesPage() {
   return (
     <main className="bg-grayy">

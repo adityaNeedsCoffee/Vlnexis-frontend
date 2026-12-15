@@ -65,8 +65,8 @@ export default function ServicesGrid() {
         // Har row mein max 300ms ka stagger, taaki neeche ke cards late na aayein
         <Reveal key={service.slug} delay={(index % 3) * 100} className="h-full">
           <Link
-            href={`/services-provided/${service.slug}`}
-            className="group flex h-full flex-col justify-between rounded-2xl bg-white p-6 transition-colors hover:bg-bluee xl:p-8"
+            href={`/${service.slug}`}
+            className="group flex h-full flex-col justify-between rounded-2xl bg-grayy p-6 transition-colors hover:bg-bluee xl:p-8"
           >
             <div>
               <span className="text-4xl font-semibold text-bluee transition-colors group-hover:text-yelloww md:text-5xl">

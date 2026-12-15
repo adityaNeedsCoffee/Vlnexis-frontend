@@ -51,15 +51,14 @@ export default function AboutPage() {
       {/* Banner + stats */}
       <section className="px-5 pb-16 xl:px-8 2xl:px-12">
         <div>
-          {/* Banner image */}
-          <div className="relative mt-2 aspect-[16/9] overflow-hidden rounded-3xl bg-blackk">
+          <div className="relative mt-2 aspect-[16/9] overflow-hidden rounded-3xl bg-blackk sm:h-[200px] lg:h-[400px] w-full">
             <Image
-              src={"/images/about-us-vl-nexis.png"}
-              alt="The Nexis team at work"
-              fill
-              priority
-              sizes="(min-width: 1280px) 1200px, 100vw"
-              className="object-cover"
+            src={"/images/about-us-vl-nexis.png"}
+            alt="The Nexis team at work"
+            fill
+            priority
+            sizes="(min-width: 1280px) 1200px, 100vw"
+            className="object-cover"
             />
           </div>
 

@@ -39,7 +39,6 @@ const SERVICES = [
   "Bringing Money Home and Exiting",
 ];
 
-// value = backend wali value, label = user ko jo dikhana hai
 const MODES = [
   { value: "video", label: "Video call" },
   { value: "phone", label: "Phone call" },
@@ -55,8 +54,8 @@ const EMPTY_FORM = {
   phone: "",
   company: "",
   service: "",
-  date: "", // "yyyy-MM-dd"
-  slot: "", // "HH:mm" (backend ke slot se aata hai, ab time input nahi)
+  date: "", 
+  slot: "", 
   mode: "video",
   message: "",
 };
@@ -80,9 +79,8 @@ function Field({ label, required, children }) {
 
 const ConsultationClinet = () => {
   const [form, setForm] = useState(EMPTY_FORM);
-  const [status, setStatus] = useState(null); // { type: "success" | "error", text }
+  const [status, setStatus] = useState(null);
 
-  // Hook: date dene se slots apne aap fetch hote hain
   const {
     slots,
     loadingSlots,
@@ -103,7 +101,6 @@ const ConsultationClinet = () => {
     ? format(selectedDate, "EEEE, d MMMM yyyy")
     : "";
 
-  // 409 aaya (slot kisi aur ne le liya) to selected slot hata do
   useEffect(() => {
     if (slotTaken) setForm((prev) => ({ ...prev, slot: "" }));
   }, [slotTaken]);
@@ -114,7 +111,6 @@ const ConsultationClinet = () => {
     if (status) setStatus(null);
   };
 
-  // Date badli to purana slot clear (naye date pe wo slot hota hi nahi)
   const handleSelectDate = (day) => {
     if (!day) return;
     setForm((prev) => ({ ...prev, date: format(day, "yyyy-MM-dd"), slot: "" }));

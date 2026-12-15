@@ -1,10 +1,8 @@
 import { notFound } from "next/navigation";
+import { buildServiceJsonLd } from "../../../utils/serviceSchema";
 import ServiceDetail from "./ServiceDetail";
 
-// Step 1: Server-side fetch helper for ONE service.
-// Next.js caches this and re-fetches at most once per hour.
 async function getServiceData(slug) {
-  // CHECK THIS URL: it must be the same endpoint your useService hook calls.
   const res = await fetch(`${process.env.BACKEND_URL}/services/${slug}`, {
     next: { revalidate: 3600 },
   });
@@ -13,12 +11,9 @@ async function getServiceData(slug) {
   if (!res.ok) throw new Error(`Failed to load service (${res.status})`);
 
   const json = await res.json();
-  // CHECK THIS LINE: it must return { service, previous, next }.
-  // If your API wraps the data, e.g. { data: { service, previous, next } }, this unwraps it.
   return json.data ?? json;
 }
 
-// Step 2: Pre-build all service pages (unchanged from your version).
 export async function generateStaticParams() {
   const res = await fetch(`${process.env.BACKEND_URL}/services`);
   const json = await res.json();
@@ -29,7 +24,6 @@ export async function generateStaticParams() {
     .map((s) => ({ slug: s.slug }));
 }
 
-// Step 3: SEO title + description, which show up in View Source and in Google.
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const data = await getServiceData(slug);
@@ -39,22 +33,29 @@ export async function generateMetadata({ params }) {
 
   return {
     title: data.service.metaTitle,
-    description: data.service.metaDecsription || undefined,
+    description: data.service.metaDescription || undefined,
   };
 }
 
-// Step 4: The page fetches on the server and passes the data down as props.
 export default async function Page({ params }) {
   const { slug } = await params;
   const data = await getServiceData(slug);
-
-  if (!data?.service) notFound(); // shows the 404 page
+  if (!data?.service) notFound(); 
+  const serviceJsonLd = buildServiceJsonLd(data.service);
 
   return (
-    <ServiceDetail
-      service={data.service}
-      previous={data.previous}
-      next={data.next}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(serviceJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <ServiceDetail
+        service={data.service}
+        previous={data.previous}
+        next={data.next}
+      />
+    </>
   );
 }

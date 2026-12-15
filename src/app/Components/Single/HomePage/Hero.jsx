@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { assetPath } from "../../../../../libs/assetPath";
+import Button from "../../Reusable/Button";
 
 const textShadow = {
   textShadow: "0 2px 4px rgba(0,0,0,0.45), 0 4px 18px rgba(0,0,0,0.35)",
@@ -7,7 +8,7 @@ const textShadow = {
 
 const Hero = () => {
   return (
-    <div className="mx-auto w-full px-5 xl:px-8 2xl:px-12">
+    <div className="w-full">
       {/* Animations */}
       <style>{`
         @keyframes heroFadeUp {
@@ -28,15 +29,17 @@ const Hero = () => {
         .hero-bar    { animation: heroGrow 0.7s ease-out 0.75s both; }
         .hero-para   { animation: heroFadeUp 0.8s cubic-bezier(0.22,1,0.36,1) 0.95s both; }
         .hero-kw     { display: inline-block; animation: heroFadeUp 0.6s ease-out both; }
+        /* Fade-up animation for the button (appears after the paragraph) */
+        .hero-cta    { animation: heroFadeUp 0.8s cubic-bezier(0.22,1,0.36,1) 1.7s both; }
 
         @media (prefers-reduced-motion: reduce) {
           .hero-zoom, .hero-line-1, .hero-line-2,
-          .hero-bar, .hero-para, .hero-kw { animation: none; }
+          .hero-bar, .hero-para, .hero-kw, .hero-cta { animation: none; }
         }
       `}</style>
 
-      <section className="relative isolate mt-2 overflow-hidden rounded-2xl bg-grayy md:h-[430px] md:rounded-xl">
-        {/* Layer 1: image (pehle -z-20 tha, ab z-0) */}
+      <section className="relative isolate h-[calc(100svh-90px)] min-h-[520px] w-full overflow-hidden bg-grayy">
+        {/* Layer 1: image */}
         <Image
           src={assetPath("/HomePageImages/HeroPic02.jpg")}
           alt="Business handshake"
@@ -47,7 +50,7 @@ const Hero = () => {
           className="hero-zoom z-0 object-cover object-right"
         />
 
-        {/* Layer 2: overlay (pehle -z-10 tha, ab z-10) */}
+        {/* Layer 2: overlay */}
         <div
           className="absolute inset-0 z-10"
           style={{
@@ -56,8 +59,8 @@ const Hero = () => {
           }}
         />
 
-        {/* Layer 3: content (relative z-20 add kiya) */}
-        <div className="relative z-20 flex min-h-[420px] items-center px-6 py-12 lg:px-12 xl:px-16 md:h-full md:min-h-0 md:py-0">
+        
+        <div className="relative z-20 flex h-full items-center px-6 lg:px-12 xl:px-16 2xl:px-24">
           <div className="max-w-[620px]">
             <h1
               className="text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl xl:text-6xl"
@@ -87,6 +90,14 @@ const Hero = () => {
               </strong>{" "}
               Services
             </p>
+
+            {/* STEP 2: Consultation button, now INSIDE the left text block,
+                right below the paragraph. mt-8 gives the space between them. */}
+            <div className="hero-cta mt-8">
+              <Button href="/consultation" variant="secondary" size="lg">
+                Book a Call
+              </Button>
+            </div>
           </div>
         </div>
       </section>

@@ -1,16 +1,12 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-
+import AdminSidebar from "./AdminSidebar";
+// Step 1: Import the sidebar. Adjust this path to where AdminSidebar.jsx lives
 
 export const dynamic = "force-dynamic"; // <- add
 
-
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
-
-
-
-
 
 async function getUser() {
   const token = (await cookies()).get("token")?.value;
@@ -32,5 +28,12 @@ export default async function AdminLayout({ children }) {
   if (!user) redirect("/login");
   if (user.role !== "admin") redirect("/");
 
-  return <>{children}</>;
+  // Step 2: Only admins reach this point, so show the sidebar + the page
+  return (
+    <div className="min-h-screen bg-blackk/[0.03] lg:flex">
+      <AdminSidebar />
+      {/* min-w-0 stops wide content from pushing the page sideways */}
+      <main className="min-w-0 flex-1">{children}</main>
+    </div>
+  );
 }
