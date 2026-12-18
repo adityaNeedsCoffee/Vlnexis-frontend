@@ -11,32 +11,18 @@ export default function ServicesDropdown({ onNavigate }) {
     services.find((s) => s.slug === activeSlug) || services[0] || null;
 
   return (
-    // 1. OUTER CONTAINER: width reduced from 760px to 380px since the right section is gone.
-    <div
-      className="relative isolate w-[min(92vw,380px)] overflow-hidden rounded-3xl border border-white/70 bg-white/80 ring-1 ring-blackk/5
-                 backdrop-blur-2xl backdrop-saturate-150
-                 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_30px_60px_-15px_rgba(23,23,23,0.35)]"
-    >
-      {/* 2. DECORATIVE GLOWS: soft blue + yellow blurred circles behind the content */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-16 -top-16 -z-10 h-56 w-56 rounded-full bg-bluee/15 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-20 left-1/3 -z-10 h-48 w-48 rounded-full bg-yelloww/20 blur-3xl"
-      />
-
-      {/* 3. LOADING STATE: same skeleton, just rounder and slightly taller rows */}
+    // Simple white container: solid bg, light border, soft shadow
+    <div className="w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-blackk/10 bg-white shadow-xl">
+      {/* Loading state */}
       {isLoading && (
         <div className="space-y-2.5 p-5">
           {[...Array(5)].map((_, i) => (
-            <div key={i} className="h-10 animate-pulse rounded-xl bg-grayy/80" />
+            <div key={i} className="h-10 animate-pulse rounded-xl bg-grayy" />
           ))}
         </div>
       )}
 
-      {/* 4. ERROR + EMPTY STATES: centered with a bit more breathing room */}
+      {/* Error + empty states */}
       {isError && (
         <p className="p-6 text-center text-sm font-medium text-red-600">
           {getServiceError(error)}
@@ -47,11 +33,10 @@ export default function ServicesDropdown({ onNavigate }) {
         <p className="p-6 text-center text-sm text-blackk/60">No services found.</p>
       )}
 
-      {/* 5. CATEGORIES LIST: the grid and right column are removed, so the list is the only content.
-             The right border is removed too, since there is nothing on the right anymore. */}
+      {/* Services list */}
       {!isLoading && !isError && active && (
         <ul
-          className="max-h-[460px] space-y-1 overflow-y-auto bg-gradient-to-b from-grayy/60 to-grayy/20 p-3
+          className="max-h-[460px] space-y-1 overflow-y-auto bg-white p-3
                      [scrollbar-width:thin] [scrollbar-color:rgba(23,23,23,0.25)_transparent]"
         >
           {services.map((s) => {
@@ -63,16 +48,13 @@ export default function ServicesDropdown({ onNavigate }) {
                   onClick={onNavigate}
                   onMouseEnter={() => setActiveSlug(s.slug)}
                   onFocus={() => setActiveSlug(s.slug)}
-                  className={`group relative flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition-all duration-200 ${
+                  className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors duration-200 ${
                     isActive
-                      ? "bg-white font-semibold text-bluee shadow-[0_8px_20px_-10px_rgba(54,112,255,0.55)] ring-1 ring-bluee/10"
-                      : "text-blackk hover:bg-white/70"
+                      ? "bg-grayy font-semibold text-bluee"
+                      : "text-blackk hover:bg-grayy"
                   }`}
                 >
-                  {/* 5a. Yellow indicator bar on the left (only visible when active) */}
-
-
-                  {/* 5b. Number is now a small rounded badge */}
+                  {/* Number badge */}
                   {s.number != null && (
                     <span
                       className={`flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md px-1 text-[11px] font-semibold tabular-nums transition-colors ${
@@ -85,10 +67,10 @@ export default function ServicesDropdown({ onNavigate }) {
                     </span>
                   )}
 
-                  {/* 5c. Title: line-clamp-1 removed so long titles wrap and show fully */}
+                  {/* Title (wraps for long names) */}
                   <span className="flex-1">{s.title}</span>
 
-                  {/* 5d. Small arrow that slides in on the active row */}
+                  {/* Arrow on active row */}
                   <span
                     aria-hidden
                     className={`text-xs transition-all duration-200 ${

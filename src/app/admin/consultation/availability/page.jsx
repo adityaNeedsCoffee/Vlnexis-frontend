@@ -211,7 +211,7 @@ function WeeklyTab({ api }) {
   };
 
   const num = (k) => (e) => setDraft((d) => ({ ...d, [k]: Number(e.target.value) || 0 }));
-+
+
   return (
     <div className="space-y-6">
       <Notice notice={notice} />

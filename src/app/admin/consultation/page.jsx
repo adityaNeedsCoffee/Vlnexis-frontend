@@ -152,8 +152,7 @@ const Page = () => {
       {/* tabs */}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {TABS.map((t) => {
-          const count = t.key === "all
-          " ? allCount : counts[t.key] || 0;
+          const count = t.key === "all" ? allCount : counts[t.key] || 0;
           const active = status === t.key;
           return (
             <button
