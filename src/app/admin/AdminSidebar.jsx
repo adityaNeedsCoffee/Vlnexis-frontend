@@ -85,9 +85,8 @@ export default function AdminSidebar() {
     onSuccess: () => router.push("/login"), // change if your login route differs
   });
 
-  // Step 6: "Dashboard" must match exactly, others match any child route
   const isLinkActive = (href) =>
-    href === "/admin" ? currentPath === "/admin" : currentPath.startsWith(href);
+  href === "/admin" ? currentPath === "/admin" : currentPath.startsWith(href);
 
   return (
     <>

@@ -28,12 +28,10 @@ export default async function AdminLayout({ children }) {
   if (!user) redirect("/login");
   if (user.role !== "admin") redirect("/");
 
-  // Step 2: Only admins reach this point, so show the sidebar + the page
   return (
     <div className="min-h-screen bg-blackk/[0.03] lg:flex">
       <AdminSidebar />
-      {/* min-w-0 stops wide content from pushing the page sideways */}
-      <main className="min-w-0 flex-1">{children}</main>
+       <main className="min-w-0 flex-1">{children}</main>
     </div>
   );
 }

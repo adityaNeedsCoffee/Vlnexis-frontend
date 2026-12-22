@@ -81,7 +81,7 @@ const serviceLinks = [
   { label: "Licences and Registrations", href: "/services/licences-registrations" },
   { label: "Income Tax", href: "/services/income-tax" },
   { label: "Goods and Services Tax (GST)", href: "/services/gst" },
-  { label: "Company Law Compliance", href: "/services/company-law-compliance" },
+  { label: "Company Law Compliance", href: "/company-law-compliance" },
   { label: "Accounting and Audit Support", href: "/services/accounting-audit" },
 ];
 

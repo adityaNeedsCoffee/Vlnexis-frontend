@@ -9,6 +9,8 @@ import ServicesDropdown from "./SevicesDropdown";
 export const NAV_LINKS = [
   { label: "About Us", href: "/about-us" },
   { label: "Our Services", href: "/services-provided", mega: "services" },
+  { label: "Our Team", href: "/our-team" },
+  { label: "Contact Us", href: "/contact-us" },
   { label: "Blogs", href: "/blogs", },
 ];
 
